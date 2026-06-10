@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        calcBg: '#000000',      /* Black background */
+                        btnGrayLight: '#A5A5A5',/* Top row control keys */
+                        btnGrayDark: '#333333', /* Number pad keys */
+                        btnOrange: '#F1A33C',   /* Math operator keys */
+                        btnTextDark: '#000000',
+                        btnTextLight: '#FFFFFF',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-sky-200 h-screen flex items-center justify-center font-sans antialiased">
+
+    <div class="bg-calcBg w-full max-w-[360px] p-5 shadow-2xl rounded-[2.5rem] flex flex-col justify-end gap-4 aspect-[4/6]">
+        
+        <div class="w-full text-right px-4 py-6 select-none overflow-hidden text-ellipsis whitespace-nowrap">
+            <div id="display" class="text-white text-5xl font-light tracking-wide transition-all duration-150">
+                0
+            </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-3.5">
+            
+            <button onclick="clearDisplay()" class="bg-btnGrayLight hover:bg-neutral-300 text-btnTextDark font-medium text-xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                AC
+            </button>
+            <button onclick="deleteLast()" class="bg-btnGrayLight hover:bg-neutral-300 text-btnTextDark font-medium text-xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                DEL
+            </button>
+            <button onclick="appendOperator('%')" class="bg-btnGrayLight hover:bg-neutral-300 text-btnTextDark font-medium text-xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                %
+            </button>
+            <button onclick="appendOperator('/')" class="bg-btnOrange hover:bg-amber-400 text-btnTextLight font-medium text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                /
+            </button>
+
+            <button onclick="appendNumber('7')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                7
+            </button>
+            <button onclick="appendNumber('8')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                8
+            </button>
+            <button onclick="appendNumber('9')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                9
+            </button>
+            <button onclick="appendOperator('*')" class="bg-btnOrange hover:bg-amber-400 text-btnTextLight font-medium text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                *
+            </button>
+
+            <button onclick="appendNumber('4')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                4
+            </button>
+            <button onclick="appendNumber('5')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                5
+            </button>
+            <button onclick="appendNumber('6')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                6
+            </button>
+            <button onclick="appendOperator('-')" class="bg-btnOrange hover:bg-amber-400 text-btnTextLight font-medium text-3xl rounded-full aspect-square flex items-center justify-center transition active:scale-95 leading-none">
+                -
+            </button>
+
+            <button onclick="appendNumber('1')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                1
+            </button>
+            <button onclick="appendNumber('2')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                2
+            </button>
+            <button onclick="appendNumber('3')" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                3
+            </button>
+            <button onclick="appendOperator('+')" class="bg-btnOrange hover:bg-amber-400 text-btnTextLight font-medium text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                +
+            </button>
+
+            <button onclick="appendNumber('0')" class="col-span-2 bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full px-8 flex items-center justify-start transition active:scale-95">
+                0
+            </button>
+            <button onclick="appendDecimal()" class="bg-btnGrayDark hover:bg-neutral-700 text-btnTextLight font-normal text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                .
+            </button>
+            <button onclick="calculate()" class="bg-btnOrange hover:bg-amber-400 text-btnTextLight font-medium text-2xl rounded-full aspect-square flex items-center justify-center transition active:scale-95">
+                =
+            </button>
+
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        let currentExpression = '';
+        let resultCalculated = false;
+
+        function updateDisplay(value) {
+            display.innerText = value || '0';
+            
+            // Adjust text sizing dynamically for long numbers to prevent screen breaking
+            if (value.length > 8) {
+                display.classList.remove('text-5xl');
+                display.classList.add('text-3xl');
+            } else {
+                display.classList.remove('text-3xl');
+                display.classList.add('text-5xl');
+            }
+        }
+
+        function appendNumber(num) {
+            if (resultCalculated) {
+                currentExpression = num;
+                resultCalculated = false;
+            } else {
+                if (currentExpression === '0') {
+                    currentExpression = num;
+                } else {
+                    currentExpression += num;
+                }
+            }
+            updateDisplay(currentExpression);
+        }
+
+        function appendOperator(op) {
+            if (currentExpression === '' && op !== '-') return;
+            
+            if (resultCalculated) {
+                resultCalculated = false;
+            }
+
+            // Prevent entering multiple consecutive math operators
+            const lastChar = currentExpression.slice(-1);
+            if (['+', '-', '*', '/', '%'].includes(lastChar)) {
+                currentExpression = currentExpression.slice(0, -1) + op;
+            } else {
+                currentExpression += op;
+            }
+            updateDisplay(currentExpression);
+        }
+
+        function appendDecimal() {
+            if (resultCalculated) {
+                currentExpression = '0.';
+                resultCalculated = false;
+                updateDisplay(currentExpression);
+                return;
+            }
+
+            // Isolate current working number chunk to see if it already has a decimal
+            const parts = currentExpression.split(/[\+\-\*\/%]/);
+            const currentNumber = parts[parts.length - 1];
+
+            if (!currentNumber.includes('.')) {
+                currentExpression += (currentNumber === '' ? '0.' : '.');
+                updateDisplay(currentExpression);
+            }
+        }
+
+        function clearDisplay() {
+            currentExpression = '';
+            resultCalculated = false;
+            updateDisplay('0');
+        }
+
+        function deleteLast() {
+            if (resultCalculated) {
+                clearDisplay();
+                return;
+            }
+            currentExpression = currentExpression.slice(0, -1);
+            updateDisplay(currentExpression);
+        }
+
+        function calculate() {
+            if (!currentExpression) return;
+
+            try {
+                // Safeguard against unresolved hanging operator tokens at end of string
+                let expression = currentExpression;
+                const lastChar = expression.slice(-1);
+                if (['+', '-', '*', '/', '%'].includes(lastChar)) {
+                    expression = expression.slice(0, -1);
+                }
+
+                // Handle percentage conversion cleanly
+                expression = expression.replace(/%/g, '/100');
+
+                // Evaluate calculation string cleanly using JavaScript engine function execution
+                let result = Function(`"use strict"; return (${expression})`)();
+
+                // Format outcome to minimize excessive floating-point decimal trailing artifacts
+                if (typeof result === 'number' && !Number.isInteger(result)) {
+                    result = parseFloat(result.toFixed(6));
+                }
+
+                currentExpression = String(result);
+                updateDisplay(currentExpression);
+                resultCalculated = true;
+            } catch (error) {
+                updateDisplay('Error');
+                currentExpression = '';
+                resultCalculated = true;
+            }
+        }
+    </script>
+</body>
+</html>
